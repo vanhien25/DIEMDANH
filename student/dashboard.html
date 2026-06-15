@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sinh vien - He Thong Diem Danh</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="app-wrapper">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fas fa-link"></i></div>
+      <div class="brand-text">Diem Danh BC<span><br>Sinh Vien</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="active"><i class="fas fa-home"></i>Trang chu</a>
+      <a href="scan.html"><i class="fas fa-qrcode"></i>Quet QR Diem Danh</a>
+      <a href="history.html"><i class="fas fa-history"></i>Lich su diem danh</a>
+      <a href="schedule.html"><i class="fas fa-calendar-alt"></i>Lich hoc</a>
+      <a href="profile.html"><i class="fas fa-user-circle"></i>Ho so ca nhan</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div id="sidebarUser" class="mb-2"></div>
+      <button onclick="logout()" class="btn btn-sm btn-outline-danger w-100">Dang xuat</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-header">
+      <span class="page-title">Trang chu Sinh vien</span>
+      <div class="header-actions">
+        <button class="btn-primary-custom" onclick="window.location.href='scan.html'">
+          <i class="fas fa-qrcode"></i>Diem danh ngay
+        </button>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- Profile Card -->
+      <div class="card-custom mb-4" style="background:linear-gradient(135deg,#1E3A5F,#2563EB);color:#fff">
+        <div class="card-body-custom">
+          <div class="d-flex align-items-center gap-4">
+            <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold"
+              style="width:64px;height:64px;background:rgba(255,255,255,0.2);font-size:24px" id="avatarLetter">S</div>
+            <div>
+              <h4 class="mb-1" id="p-name">-</h4>
+              <div class="d-flex gap-3 opacity-75" style="font-size:13px">
+                <span><i class="fas fa-id-card me-1"></i><span id="p-code">-</span></span>
+                <span><i class="fas fa-graduation-cap me-1"></i><span id="p-major">-</span></span>
+                <span><i class="fas fa-envelope me-1"></i><span id="p-email">-</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="row g-3 mb-4">
+        <div class="col-sm-4">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="fas fa-calendar-check"></i></div>
+            <div class="stat-body"><div class="stat-value" id="s-total">-</div><div class="stat-label">Tong so buoi</div></div>
+          </div>
+        </div>
+        <div class="col-sm-4">
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+            <div class="stat-body"><div class="stat-value" id="s-present">-</div><div class="stat-label">Co mat</div></div>
+          </div>
+        </div>
+        <div class="col-sm-4">
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="fas fa-times-circle"></i></div>
+            <div class="stat-body"><div class="stat-value" id="s-absent">-</div><div class="stat-label">Vang mat</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Attendance by Class -->
+        <div class="col-lg-7">
+          <div class="card-custom">
+            <div class="card-header-custom">
+              <h5><i class="fas fa-chart-bar me-2 text-primary"></i>Chuyen can theo lop</h5>
+            </div>
+            <div class="card-body-custom" id="classSummaryList">
+              <div class="spinner"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upcoming Sessions -->
+        <div class="col-lg-5">
+          <div class="card-custom">
+            <div class="card-header-custom">
+              <h5><i class="fas fa-calendar-alt me-2 text-warning"></i>Buoi hoc sap toi</h5>
+              <a href="schedule.html" class="btn-outline-custom">Xem tat ca</a>
+            </div>
+            <div class="card-body-custom" id="upcomingList">
+              <div class="spinner"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Attendance -->
+      <div class="card-custom mt-4">
+        <div class="card-header-custom">
+          <h5><i class="fas fa-history me-2 text-info"></i>Diem danh gan day</h5>
+          <a href="history.html" class="btn-outline-custom">Xem lich su</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table-custom">
+            <thead>
+              <tr><th>Lop</th><th>Ngay</th><th>Gio vao</th><th>Trang thai</th><th>Blockchain</th></tr>
+            </thead>
+            <tbody id="recentAttTbl">
+              <tr><td colspan="5" class="text-center py-4"><div class="spinner"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script>
+  if (!requireAuth(['student'])) throw new Error();
+  const user = Auth.getUser();
+  document.getElementById('sidebarUser').innerHTML =
+    `<small class="text-muted">Xin chao,</small><br><strong style="font-size:13px">${user.profile?.FullName || user.username}</strong>`;
+
+  async function loadDashboard() {
+    try {
+      // Profile
+      const profileRes = await API.getMyStudent();
+      const p = profileRes.data;
+      document.getElementById('p-name').textContent  = p.FullName;
+      document.getElementById('p-code').textContent  = p.StudentCode;
+      document.getElementById('p-major').textContent = p.Major || 'Chua cap nhat';
+      document.getElementById('p-email').textContent = p.Email;
+      document.getElementById('avatarLetter').textContent = p.FullName[0];
+
+      // Stats
+      const statsRes = await API.getStudentStats();
+      const d = statsRes.data;
+      document.getElementById('s-total').textContent   = d.overall?.TotalSessions || 0;
+      document.getElementById('s-present').textContent = d.overall?.Present || 0;
+      document.getElementById('s-absent').textContent  = d.overall?.Absent  || 0;
+
+      // Upcoming
+      const upEl = document.getElementById('upcomingList');
+      if (!d.upcoming.length) {
+        upEl.innerHTML = '<div class="text-center py-3 text-muted">Khong co buoi hoc sap toi</div>';
+      } else {
+        upEl.innerHTML = d.upcoming.map(s => `
+          <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
+            <div>
+              <div class="fw-semibold">${s.ClassCode} <small class="text-muted">- ${s.ClassName}</small></div>
+              <small class="text-muted"><i class="fas fa-calendar me-1"></i>${formatDate(s.SessionDate)}
+                <i class="fas fa-clock ms-2 me-1"></i>${formatTime(s.StartTime)}</small>
+            </div>
+            <span class="badge-custom primary">${s.TeacherName.split(' ').slice(-1)[0]}</span>
+          </div>`).join('');
+      }
+
+      // Class summary
+      const classEl = document.getElementById('classSummaryList');
+      const attRes = await API.getMyAttendance();
+      const grouped = {};
+      attRes.data.forEach(a => {
+        if (!grouped[a.ClassCode]) grouped[a.ClassCode] = { code: a.ClassCode, name: a.ClassName, present: 0, total: 0 };
+        grouped[a.ClassCode].total++;
+        if (['present','late'].includes(a.Status)) grouped[a.ClassCode].present++;
+      });
+
+      if (!Object.keys(grouped).length) {
+        classEl.innerHTML = '<div class="text-center py-3 text-muted">Chua co du lieu diem danh</div>';
+      } else {
+        classEl.innerHTML = Object.values(grouped).map(c => {
+          const rate = c.total > 0 ? Math.round(c.present / c.total * 100) : 0;
+          return `
+            <div class="mb-3">
+              <div class="d-flex justify-content-between mb-1">
+                <span class="fw-semibold">${c.code} - ${c.name}</span>
+                <span class="${rateClass(rate)}">${rate}%</span>
+              </div>
+              <div class="progress-bar-custom">
+                <div class="progress-fill ${progressClass(rate)}" style="width:${rate}%"></div>
+              </div>
+              <small class="text-muted">${c.present} / ${c.total} buoi co mat</small>
+            </div>`;
+        }).join('');
+      }
+
+      // Recent
+      const tbody = document.getElementById('recentAttTbl');
+      const recent = attRes.data.slice(0, 10);
+      if (!recent.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-3 text-muted">Chua co diem danh nao</td></tr>';
+      } else {
+        tbody.innerHTML = recent.map(a => `
+          <tr>
+            <td><strong>${a.ClassCode}</strong> - ${a.ClassName}</td>
+            <td>${formatDate(a.SessionDate)}</td>
+            <td>${new Date(a.CheckInTime).toLocaleTimeString('vi-VN')}</td>
+            <td>${statusBadge(a.Status)}</td>
+            <td>
+              ${a.TransactionHash
+                ? `<span class="bc-badge" title="${a.TransactionHash}">${a.TransactionHash.slice(0,10)}...</span>`
+                : '<span class="badge-custom warning">Chua luu BC</span>'
+              }
+            </td>
+          </tr>`).join('');
+      }
+
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function logout() { Auth.clear(); window.location.href = '../login.html'; }
+  loadDashboard();
+</script>
+</body>
+</html>

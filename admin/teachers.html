@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quan ly Giang vien - Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<div class="app-wrapper">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fas fa-link"></i></div>
+      <div class="brand-text">Diem Danh BC<span><br>Admin Panel</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Tong quan</div>
+      <a href="dashboard.html"><i class="fas fa-home"></i>Dashboard</a>
+      <div class="nav-section-title">Quan ly</div>
+      <a href="students.html"><i class="fas fa-user-graduate"></i>Sinh vien</a>
+      <a href="teachers.html" class="active"><i class="fas fa-chalkboard-teacher"></i>Giang vien</a>
+      <a href="classes.html"><i class="fas fa-school"></i>Lop hoc</a>
+      <a href="sessions.html"><i class="fas fa-calendar-alt"></i>Buoi hoc</a>
+      <a href="attendance.html"><i class="fas fa-clipboard-check"></i>Diem danh</a>
+      <div class="nav-section-title">Blockchain</div>
+      <a href="blockchain.html"><i class="fas fa-cubes"></i>Giao dich</a>
+      <div class="nav-section-title">He thong</div>
+      <a href="config.html"><i class="fas fa-cogs"></i>Cau hinh Khoa/Nganh</a>
+      <a href="reports.html"><i class="fas fa-file-alt"></i>Bao cao</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button onclick="logout()" class="btn btn-sm btn-outline-danger w-100" style="border-radius:8px;font-size:12px">
+        <i class="fas fa-sign-out-alt me-1"></i>Dang xuat
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-header">
+      <span class="page-title"><i class="fas fa-chalkboard-teacher me-2 text-primary"></i>Quan ly Giang vien</span>
+      <button class="btn-primary-custom" onclick="openCreateModal()">
+        <i class="fas fa-plus"></i>Them giang vien
+      </button>
+    </header>
+
+    <div class="page-content">
+      <div class="card-custom mb-4">
+        <div class="card-body-custom">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" id="searchInput" class="form-control" placeholder="Tim kiem ma GV, ho ten, email..." oninput="debounceSearch()">
+              </div>
+            </div>
+            <div class="col-md-2">
+              <button class="btn btn-outline-secondary w-100" onclick="resetFilter()"><i class="fas fa-redo me-1"></i>Dat lai</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-custom">
+        <div class="card-header-custom">
+          <h5>Danh sach giang vien <span class="badge bg-primary ms-2" id="totalCount">0</span></h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table-custom">
+            <thead>
+              <tr><th>#</th><th>Ma GV</th><th>Ho va Ten</th><th>Ten TK / Mat khau</th><th>Khoa / Mon day</th><th>Trang thai</th><th>Thao tac</th></tr>
+            </thead>
+            <tbody id="teachersTbl">
+              <tr><td colspan="7" class="text-center py-4"><div class="spinner"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-backdrop-custom d-none" id="teacherModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h4 id="modalTitle">Them giang vien</h4>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="teacherForm" novalidate>
+        <input type="hidden" id="editId">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Ma giang vien <span class="text-danger">*</span>
+              <small class="text-muted fw-normal">(gvXXX)</small>
+            </label>
+            <input type="text" id="f-teacherCode" class="form-control-custom" placeholder="VD: gv001" maxlength="5">
+            <div class="invalid-feedback d-none" id="err-teacherCode"></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Ho va ten <span class="text-danger">*</span></label>
+            <input type="text" id="f-fullName" class="form-control-custom" placeholder="Ho va ten day du">
+            <div class="invalid-feedback d-none" id="err-fullName"></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Email <span class="text-danger">*</span></label>
+            <input type="email" id="f-email" class="form-control-custom" placeholder="email@edu.vn">
+            <div class="invalid-feedback d-none" id="err-email"></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">So dien thoai
+              <small class="text-muted fw-normal">(10 chu so)</small>
+            </label>
+            <input type="tel" id="f-phone" class="form-control-custom" placeholder="0901234567" maxlength="10">
+            <div class="invalid-feedback d-none" id="err-phone"></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Khoa / Bo mon</label>
+            <select id="f-department" class="form-control-custom">
+              <option value="">-- Chon khoa --</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-medium">Mon day <small class="text-muted fw-normal">(tick chon nhieu mon)</small></label>
+            <div id="subjectCheckboxes" style="display:flex;flex-wrap:wrap;gap:8px;padding:12px;border:1px solid #e5e7eb;border-radius:10px;min-height:48px;background:#fafafa">
+              <span class="text-muted" style="font-size:13px">Dang tai danh sach mon...</span>
+            </div>
+          </div>
+
+          <!-- Create fields -->
+          <div id="createOnlyFields">
+            <div class="col-12 mt-2">
+              <label class="form-label fw-medium">Ten dang nhap</label>
+              <input type="text" id="f-username" class="form-control-custom" placeholder="Tu dong: gv{maGV}">
+            </div>
+            <div class="col-12 mt-3">
+              <label class="form-label fw-medium">Mat khau</label>
+              <input type="text" id="f-password" class="form-control-custom" placeholder="Mac dinh: Teacher@123" value="Teacher@123">
+            </div>
+          </div>
+
+          <!-- Edit: optional password change -->
+          <div id="editOnlyFields" class="d-none">
+            <div class="col-12 mt-2 p-3 rounded" style="background:#f8faff;border:1px dashed #93c5fd">
+              <label class="form-label fw-medium text-primary"><i class="fas fa-key me-1"></i>Doi mat khau <small class="text-muted fw-normal">(bo trong neu khong doi)</small></label>
+              <input type="password" id="f-newPassword" class="form-control-custom" placeholder="Nhap mat khau moi">
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline-secondary" onclick="closeModal()">Huy</button>
+      <button class="btn-primary-custom" onclick="saveTeacher()"><i class="fas fa-save me-1"></i>Luu</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script>
+  if (!requireAuth(['admin'])) throw new Error();
+
+  let searchTimer;
+
+  // ---- Validation helpers ----
+  function fieldErr(id, msg) {
+    const el = document.getElementById(id);
+    const err = document.getElementById('err-' + id.replace('f-', ''));
+    if (msg) {
+      el.classList.add('is-invalid');
+      if (err) { err.textContent = msg; err.classList.remove('d-none'); }
+    } else {
+      el.classList.remove('is-invalid');
+      if (err) err.classList.add('d-none');
+    }
+  }
+  function clearErrors() {
+    ['f-teacherCode','f-fullName','f-email','f-phone'].forEach(id => fieldErr(id, ''));
+  }
+  function validateTeacher(data, isCreate) {
+    clearErrors();
+    let ok = true;
+    if (isCreate) {
+      if (!/^gv\d{3}$/i.test(data.teacherCode)) {
+        fieldErr('f-teacherCode', 'Ma phai co dinh dang gvXXX (gv + 3 chu so, vd: gv001)'); ok = false;
+      }
+    }
+    if (!data.fullName) { fieldErr('f-fullName', 'Ho ten khong duoc de trong'); ok = false; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+      fieldErr('f-email', 'Dinh dang email khong hop le'); ok = false;
+    }
+    if (data.phone && !/^\d{10}$/.test(data.phone)) {
+      fieldErr('f-phone', 'So dien thoai phai co dung 10 chu so'); ok = false;
+    }
+    return ok;
+  }
+
+  // ---- Load dropdowns + subject checkboxes from config ----
+  let allSubjects = [];
+
+  async function loadConfigDropdowns() {
+    try {
+      const res = await API.getConfig();
+      allSubjects = res.data.subjects || [];
+      const depts = document.getElementById('f-department');
+      res.data.departments.forEach(d => depts.innerHTML += `<option value="${d}">${d}</option>`);
+      renderSubjectCheckboxes([]);
+    } catch {}
+  }
+
+  function renderSubjectCheckboxes(checked) {
+    const box = document.getElementById('subjectCheckboxes');
+    if (!allSubjects.length) {
+      box.innerHTML = '<span class="text-muted" style="font-size:13px">Chua co mon hoc nao. Vao <a href="config.html">Cau hinh</a> de them mon.</span>';
+      return;
+    }
+    box.innerHTML = allSubjects.map(s => {
+      const id  = 'subj_' + s.replace(/\s+/g, '_');
+      const isChecked = checked.includes(s) ? 'checked' : '';
+      return `
+        <label for="${id}" style="display:flex;align-items:center;gap:6px;padding:6px 12px;border:1.5px solid ${isChecked ? '#3B82F6' : '#e5e7eb'};border-radius:20px;cursor:pointer;font-size:13px;background:${isChecked ? '#EFF6FF' : '#fff'};transition:all .15s" id="lbl_${id}">
+          <input type="checkbox" id="${id}" value="${s}" ${isChecked}
+            style="accent-color:#3B82F6"
+            onchange="onSubjectChange(this)">
+          ${s}
+        </label>`;
+    }).join('');
+  }
+
+  function onSubjectChange(cb) {
+    const lbl = document.getElementById('lbl_' + cb.id);
+    if (cb.checked) {
+      lbl.style.borderColor = '#3B82F6';
+      lbl.style.background  = '#EFF6FF';
+    } else {
+      lbl.style.borderColor = '#e5e7eb';
+      lbl.style.background  = '#fff';
+    }
+  }
+
+  function getCheckedSubjects() {
+    return [...document.querySelectorAll('#subjectCheckboxes input[type=checkbox]:checked')]
+      .map(cb => cb.value);
+  }
+
+  async function loadTeachers() {
+    const search = document.getElementById('searchInput').value.trim();
+    const tbody  = document.getElementById('teachersTbl');
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4"><div class="spinner"></div></td></tr>';
+
+    try {
+      const res = await API.getTeachers({ search });
+      document.getElementById('totalCount').textContent = res.data.length;
+
+      if (!res.data.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Khong co giang vien nao</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = res.data.map((t, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${t.TeacherCode}</strong></td>
+          <td>
+            <div class="fw-semibold">${t.FullName}</div>
+            <small class="text-muted">${t.Email}</small>
+          </td>
+          <td>
+            <div style="font-size:13px"><i class="fas fa-user me-1 text-primary"></i><strong>${t.Username}</strong></div>
+            <small class="text-muted"><i class="fas fa-lock me-1"></i>
+              <button class="btn btn-sm btn-link p-0 text-muted" style="font-size:11px" onclick="openEditModal(${t.TeacherID})">Doi mat khau</button>
+            </small>
+          </td>
+          <td>
+            <div style="font-size:13px">${t.Department || '-'}</div>
+            <div style="margin-top:3px;display:flex;flex-wrap:wrap;gap:3px">
+              ${(t.Subject || '').split(',').filter(s=>s.trim()).map(s =>
+                `<span style="font-size:10px;padding:2px 7px;background:#EFF6FF;color:#1D4ED8;border-radius:20px;white-space:nowrap">${s.trim()}</span>`
+              ).join('') || '<span class="text-muted" style="font-size:12px">-</span>'}
+            </div>
+          </td>
+          <td>${statusBadge(t.AccountStatus || 'active')}</td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-outline-primary" onclick="openEditModal(${t.TeacherID})" title="Sua"><i class="fas fa-edit"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteTeacher(${t.TeacherID}, '${t.FullName.replace(/'/g, "\\'")}')" title="Xoa"><i class="fas fa-trash"></i></button>
+            </div>
+          </td>
+        </tr>`).join('');
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function debounceSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadTeachers, 400);
+  }
+  function resetFilter() {
+    document.getElementById('searchInput').value = '';
+    loadTeachers();
+  }
+
+  function openCreateModal() {
+    document.getElementById('modalTitle').textContent = 'Them giang vien moi';
+    document.getElementById('editId').value = '';
+    document.getElementById('teacherForm').reset();
+    document.getElementById('f-password').value = 'Teacher@123';
+    document.getElementById('f-teacherCode').disabled = false;
+    document.getElementById('createOnlyFields').style.display = '';
+    document.getElementById('editOnlyFields').classList.add('d-none');
+    renderSubjectCheckboxes([]);
+    clearErrors();
+    document.getElementById('teacherModal').classList.remove('d-none');
+  }
+
+  async function openEditModal(id) {
+    try {
+      const res = await API.getTeacher(id);
+      const t   = res.data;
+      const checked = (t.Subject || '').split(',').map(s => s.trim()).filter(Boolean);
+      document.getElementById('modalTitle').textContent   = 'Cap nhat giang vien';
+      document.getElementById('editId').value             = id;
+      document.getElementById('f-teacherCode').value     = t.TeacherCode;
+      document.getElementById('f-teacherCode').disabled  = true;
+      document.getElementById('f-fullName').value        = t.FullName;
+      document.getElementById('f-email').value           = t.Email;
+      document.getElementById('f-phone').value           = t.Phone || '';
+      document.getElementById('f-department').value      = t.Department || '';
+      document.getElementById('f-newPassword').value     = '';
+      document.getElementById('createOnlyFields').style.display = 'none';
+      document.getElementById('editOnlyFields').classList.remove('d-none');
+      renderSubjectCheckboxes(checked);
+      clearErrors();
+      document.getElementById('teacherModal').classList.remove('d-none');
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function closeModal() {
+    document.getElementById('teacherModal').classList.add('d-none');
+  }
+
+  async function saveTeacher() {
+    const id = document.getElementById('editId').value;
+    const isCreate = !id;
+    const data = {
+      teacherCode: document.getElementById('f-teacherCode').value.trim(),
+      fullName:    document.getElementById('f-fullName').value.trim(),
+      email:       document.getElementById('f-email').value.trim(),
+      phone:       document.getElementById('f-phone').value.trim(),
+      department:  document.getElementById('f-department').value,
+      subject:     getCheckedSubjects().join(','),
+    };
+
+    if (!validateTeacher(data, isCreate)) return;
+
+    try {
+      if (id) {
+        const newPwd = document.getElementById('f-newPassword').value.trim();
+        if (newPwd) data.password = newPwd;
+        await API.updateTeacher(id, data);
+        showToast('Cap nhat giang vien thanh cong!', 'success');
+      } else {
+        data.username = document.getElementById('f-username').value.trim() || undefined;
+        data.password = document.getElementById('f-password').value || 'Teacher@123';
+        await API.createTeacher(data);
+        showToast('Them giang vien thanh cong!', 'success');
+      }
+      closeModal();
+      loadTeachers();
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  async function deleteTeacher(id, name) {
+    if (!await confirmDialog(`Xac nhan xoa giang vien "${name}"?\nHanh dong nay khong the hoan tac.`)) return;
+    try {
+      await API.deleteTeacher(id);
+      showToast('Da xoa giang vien!', 'success');
+      loadTeachers();
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function logout() { Auth.clear(); window.location.href = '../login.html'; }
+
+  loadTeachers();
+  loadConfigDropdowns();
+</script>
+</body>
+</html>

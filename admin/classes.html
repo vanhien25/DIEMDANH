@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quan ly Lop hoc - Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<div class="app-wrapper">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fas fa-link"></i></div>
+      <div class="brand-text">Diem Danh BC<span><br>Admin Panel</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Tong quan</div>
+      <a href="dashboard.html"><i class="fas fa-home"></i>Dashboard</a>
+      <div class="nav-section-title">Quan ly</div>
+      <a href="students.html"><i class="fas fa-user-graduate"></i>Sinh vien</a>
+      <a href="teachers.html"><i class="fas fa-chalkboard-teacher"></i>Giang vien</a>
+      <a href="classes.html" class="active"><i class="fas fa-school"></i>Lop hoc</a>
+      <a href="sessions.html"><i class="fas fa-calendar-alt"></i>Buoi hoc</a>
+      <a href="attendance.html"><i class="fas fa-clipboard-check"></i>Diem danh</a>
+      <div class="nav-section-title">Blockchain</div>
+      <a href="blockchain.html"><i class="fas fa-cubes"></i>Giao dich</a>
+      <div class="nav-section-title">He thong</div>
+      <a href="config.html"><i class="fas fa-cogs"></i>Cau hinh Khoa/Nganh</a>
+      <div class="nav-section-title">Bao cao</div>
+      <a href="reports.html"><i class="fas fa-file-alt"></i>Bao cao</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button onclick="logout()" class="btn btn-sm btn-outline-danger w-100" style="border-radius:8px;font-size:12px">
+        <i class="fas fa-sign-out-alt me-1"></i>Dang xuat
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-header">
+      <span class="page-title"><i class="fas fa-school me-2 text-primary"></i>Quan ly Lop hoc</span>
+      <button class="btn-primary-custom" onclick="openCreateModal()">
+        <i class="fas fa-plus"></i>Them lop hoc
+      </button>
+    </header>
+
+    <div class="page-content">
+      <div class="card-custom mb-4">
+        <div class="card-body-custom">
+          <div class="row g-3">
+            <div class="col-md-5">
+              <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" id="searchInput" class="form-control" placeholder="Tim kiem ma lop, ten lop..." oninput="debounceSearch()">
+              </div>
+            </div>
+            <div class="col-md-3">
+              <select class="form-select" id="statusFilter" onchange="loadClasses()">
+                <option value="">Tat ca trang thai</option>
+                <option value="active">Dang hoat dong</option>
+                <option value="inactive">Ngung hoat dong</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <button class="btn btn-outline-secondary w-100" onclick="resetFilter()"><i class="fas fa-redo me-1"></i>Dat lai</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-custom">
+        <div class="card-header-custom">
+          <h5>Danh sach lop hoc <span class="badge bg-primary ms-2" id="totalCount">0</span></h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table-custom">
+            <thead>
+              <tr><th>#</th><th>Ma lop</th><th>Ten lop</th><th>Giang vien</th><th>Hoc ky</th><th>SV</th><th>Buoi</th><th>Trang thai</th><th>Thao tac</th></tr>
+            </thead>
+            <tbody id="classesTbl">
+              <tr><td colspan="9" class="text-center py-4"><div class="spinner"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-backdrop-custom d-none" id="classModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h4 id="modalTitle">Them lop hoc</h4>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="classForm">
+        <input type="hidden" id="editId">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Ma lop <span class="text-danger">*</span></label>
+            <input type="text" id="f-classCode" class="form-control-custom" placeholder="VD: CNTT01">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Ten lop <span class="text-danger">*</span></label>
+            <input type="text" id="f-className" class="form-control-custom" placeholder="Ten mon hoc">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Giang vien <span class="text-danger">*</span></label>
+            <select id="f-teacherId" class="form-control-custom">
+              <option value="">-- Chon giang vien --</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Hoc ky</label>
+            <input type="text" id="f-semester" class="form-control-custom" placeholder="HK1">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Nam hoc</label>
+            <input type="text" id="f-academicYear" class="form-control-custom" placeholder="2025-2026">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Si so toi da</label>
+            <input type="number" id="f-maxStudents" class="form-control-custom" value="50" min="1" max="200">
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline-secondary" onclick="closeModal()">Huy</button>
+      <button class="btn-primary-custom" onclick="saveClass()"><i class="fas fa-save me-1"></i>Luu</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script>
+  if (!requireAuth(['admin'])) throw new Error();
+
+  let searchTimer;
+
+  async function loadClasses() {
+    const search = document.getElementById('searchInput').value.trim();
+    const status = document.getElementById('statusFilter').value;
+    const tbody  = document.getElementById('classesTbl');
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4"><div class="spinner"></div></td></tr>';
+
+    try {
+      const res = await API.getClasses({ search, status });
+      document.getElementById('totalCount').textContent = res.data.length;
+
+      if (!res.data.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Khong co lop hoc nao</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = res.data.map((c, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${c.ClassCode}</strong></td>
+          <td>${c.ClassName}</td>
+          <td>${c.TeacherName}</td>
+          <td>${c.Semester || '-'} / ${c.AcademicYear || '-'}</td>
+          <td><span class="badge-custom info">${c.StudentCount || 0}</span></td>
+          <td><span class="badge-custom warning">${c.SessionCount || 0}</span></td>
+          <td>${statusBadge(c.Status || 'active')}</td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-outline-primary" onclick="openEditModal(${c.ClassID})" title="Sua"><i class="fas fa-edit"></i></button>
+              <button class="btn btn-sm btn-outline-info" onclick="viewStudents(${c.ClassID})" title="Xem SV"><i class="fas fa-users"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteClass(${c.ClassID}, '${c.ClassName}')" title="Xoa"><i class="fas fa-trash"></i></button>
+            </div>
+          </td>
+        </tr>`).join('');
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  async function loadTeachers() {
+    try {
+      const res = await API.getTeachers();
+      const sel = document.getElementById('f-teacherId');
+      res.data.forEach(t => {
+        sel.innerHTML += `<option value="${t.TeacherID}">${t.TeacherCode} - ${t.FullName}</option>`;
+      });
+    } catch {}
+  }
+
+  function debounceSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadClasses, 400);
+  }
+
+  function resetFilter() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('statusFilter').value = '';
+    loadClasses();
+  }
+
+  function openCreateModal() {
+    document.getElementById('modalTitle').textContent = 'Them lop hoc moi';
+    document.getElementById('editId').value = '';
+    document.getElementById('classForm').reset();
+    document.getElementById('f-maxStudents').value = '50';
+    document.getElementById('classModal').classList.remove('d-none');
+  }
+
+  async function openEditModal(id) {
+    try {
+      const res = await API.getClass(id);
+      const c   = res.data;
+      document.getElementById('modalTitle').textContent = 'Cap nhat lop hoc';
+      document.getElementById('editId').value       = id;
+      document.getElementById('f-classCode').value  = c.ClassCode;
+      document.getElementById('f-className').value  = c.ClassName;
+      document.getElementById('f-teacherId').value  = c.TeacherID;
+      document.getElementById('f-semester').value   = c.Semester || '';
+      document.getElementById('f-academicYear').value = c.AcademicYear || '';
+      document.getElementById('f-maxStudents').value  = c.MaxStudents || 50;
+      document.getElementById('classModal').classList.remove('d-none');
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function closeModal() {
+    document.getElementById('classModal').classList.add('d-none');
+  }
+
+  async function saveClass() {
+    const id = document.getElementById('editId').value;
+    const data = {
+      classCode:   document.getElementById('f-classCode').value.trim(),
+      className:   document.getElementById('f-className').value.trim(),
+      teacherId:   document.getElementById('f-teacherId').value,
+      semester:    document.getElementById('f-semester').value.trim(),
+      academicYear: document.getElementById('f-academicYear').value.trim(),
+      maxStudents: parseInt(document.getElementById('f-maxStudents').value) || 50
+    };
+
+    if (!data.className || !data.teacherId) return showToast('Vui long dien day du thong tin bat buoc', 'error');
+
+    try {
+      if (id) {
+        await API.updateClass(id, data);
+        showToast('Cap nhat lop hoc thanh cong!', 'success');
+      } else {
+        if (!data.classCode) return showToast('Vui long nhap ma lop', 'error');
+        await API.createClass(data);
+        showToast('Them lop hoc thanh cong!', 'success');
+      }
+      closeModal();
+      loadClasses();
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  async function deleteClass(id, name) {
+    if (!await confirmDialog(`Xac nhan xoa lop "${name}"?\nTat ca buoi hoc va diem danh se bi xoa.`)) return;
+    try {
+      await API.deleteClass(id);
+      showToast('Da xoa lop hoc!', 'success');
+      loadClasses();
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function viewStudents(id) {
+    window.location.href = `students.html?classId=${id}`;
+  }
+
+  function logout() { Auth.clear(); window.location.href = '../login.html'; }
+  loadClasses();
+  loadTeachers();
+</script>
+</body>
+</html>

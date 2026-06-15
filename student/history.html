@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lich su Diem danh - Sinh Vien</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<div class="app-wrapper">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fas fa-link"></i></div>
+      <div class="brand-text">Diem Danh BC<span><br>Sinh Vien</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html"><i class="fas fa-home"></i>Trang chu</a>
+      <a href="scan.html"><i class="fas fa-qrcode"></i>Quet QR</a>
+      <a href="history.html" class="active"><i class="fas fa-history"></i>Lich su diem danh</a>
+      <a href="schedule.html"><i class="fas fa-calendar-alt"></i>Lich hoc</a>
+      <a href="profile.html"><i class="fas fa-user-circle"></i>Ho so</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button onclick="logout()" class="btn btn-sm btn-outline-danger w-100">Dang xuat</button>
+    </div>
+  </aside>
+  <div class="main-content">
+    <header class="top-header">
+      <span class="page-title"><i class="fas fa-history me-2 text-primary"></i>Lich su Diem Danh</span>
+    </header>
+    <div class="page-content">
+      <!-- Filter -->
+      <div class="card-custom mb-4">
+        <div class="card-body-custom">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <select class="form-select" id="classFilter" onchange="loadHistory()">
+                <option value="">Tat ca lop hoc</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <select class="form-select" id="statusFilter" onchange="loadHistory()">
+                <option value="">Tat ca trang thai</option>
+                <option value="present">Co mat</option>
+                <option value="late">Tre</option>
+                <option value="absent">Vang</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Row -->
+      <div class="row g-3 mb-4" id="historyStats"></div>
+
+      <!-- Table -->
+      <div class="card-custom">
+        <div class="card-header-custom">
+          <h5>Lich su diem danh <span class="badge bg-primary ms-2" id="histTotal">0</span></h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table-custom">
+            <thead>
+              <tr><th>#</th><th>Lop hoc</th><th>Ngay</th><th>Gio bat dau</th><th>Gio diem danh</th><th>Trang thai</th><th>Blockchain</th></tr>
+            </thead>
+            <tbody id="historyTbl">
+              <tr><td colspan="7" class="text-center py-4"><div class="spinner"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script>
+  if (!requireAuth(['student'])) throw new Error();
+  let allData = [];
+
+  async function init() {
+    try {
+      const classRes = await API.getStudentClasses((await API.getMyStudent()).data.StudentID);
+      const sel = document.getElementById('classFilter');
+      // Nếu API không hoạt động, bỏ qua
+    } catch {}
+    loadHistory();
+  }
+
+  async function loadHistory() {
+    const statusF = document.getElementById('statusFilter').value;
+    try {
+      const res  = await API.getMyAttendance();
+      allData    = res.data;
+      const data = statusF ? allData.filter(a => a.Status === statusF) : allData;
+
+      document.getElementById('histTotal').textContent = data.length;
+
+      // Stats
+      const present = allData.filter(a=>a.Status==='present').length;
+      const late    = allData.filter(a=>a.Status==='late').length;
+      const absent  = allData.filter(a=>a.Status==='absent').length;
+      const rate    = allData.length > 0 ? Math.round((present+late)/allData.length*100) : 0;
+
+      document.getElementById('historyStats').innerHTML = `
+        <div class="col-6 col-lg-3"><div class="stat-card">
+          <div class="stat-icon blue"><i class="fas fa-calendar-check"></i></div>
+          <div class="stat-body"><div class="stat-value">${allData.length}</div><div class="stat-label">Tong so buoi</div></div>
+        </div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card">
+          <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+          <div class="stat-body"><div class="stat-value">${present+late}</div><div class="stat-label">Co mat / Tre</div></div>
+        </div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card">
+          <div class="stat-icon red"><i class="fas fa-times-circle"></i></div>
+          <div class="stat-body"><div class="stat-value">${absent}</div><div class="stat-label">Vang mat</div></div>
+        </div></div>
+        <div class="col-6 col-lg-3"><div class="stat-card">
+          <div class="stat-icon ${rate>=80?'green':rate>=60?'orange':'red'}"><i class="fas fa-chart-line"></i></div>
+          <div class="stat-body"><div class="stat-value ${rateClass(rate)}">${rate}%</div><div class="stat-label">Ti le chuyen can</div></div>
+        </div></div>`;
+
+      // Table
+      const tbody = document.getElementById('historyTbl');
+      if (!data.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Chua co du lieu</td></tr>';
+        return;
+      }
+      tbody.innerHTML = data.map((a,i) => `
+        <tr>
+          <td>${i+1}</td>
+          <td><strong>${a.ClassCode}</strong><br><small class="text-muted">${a.ClassName}</small></td>
+          <td>${formatDate(a.SessionDate)}</td>
+          <td>${formatTime(a.StartTime)}</td>
+          <td>${new Date(a.CheckInTime).toLocaleTimeString('vi-VN')}</td>
+          <td>${statusBadge(a.Status)}</td>
+          <td>
+            ${a.TransactionHash
+              ? `<span class="bc-badge" title="${a.TransactionHash}" style="cursor:pointer"
+                  onclick="window.open('javascript:void(0)','_blank')">${a.TransactionHash.slice(0,12)}...</span>
+                 <br><small class="text-muted">Block #${a.BlockNumber||'?'}</small>`
+              : '<span class="badge-custom warning">Chua luu</span>'
+            }
+          </td>
+        </tr>`).join('');
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function logout() { Auth.clear(); window.location.href = '../login.html'; }
+  init();
+</script>
+</body>
+</html>

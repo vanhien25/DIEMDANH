@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quet QR Diem Danh - Sinh Vien</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="../assets/css/main.css" />
+    <!-- QR Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+      #reader {
+        width: 100%;
+        max-width: 420px;
+        margin: 0 auto;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      #reader video {
+        border-radius: 12px;
+      }
+      .scan-overlay {
+        position: relative;
+        background: #000;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .scan-frame {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+      .scan-box {
+        width: 200px;
+        height: 200px;
+        border: 3px solid #2563eb;
+        border-radius: 12px;
+        box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+      }
+      .scan-line {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, #2563eb, transparent);
+        animation: scanLine 2s linear infinite;
+      }
+      @keyframes scanLine {
+        0% {
+          top: 0;
+        }
+        100% {
+          top: 100%;
+        }
+      }
+      .result-card {
+        border-radius: 16px;
+        padding: 24px;
+        text-align: center;
+        animation: slideUp 0.3s ease;
+      }
+      .result-card.success {
+        background: linear-gradient(135deg, #d1fae5, #ecfdf5);
+        border: 2px solid #059669;
+      }
+      .result-card.error {
+        background: linear-gradient(135deg, #fee2e2, #fef2f2);
+        border: 2px solid #dc2626;
+      }
+      .result-card.warning {
+        background: linear-gradient(135deg, #fef3c7, #fffbeb);
+        border: 2px solid #d97706;
+      }
+      .result-icon {
+        font-size: 52px;
+        margin-bottom: 12px;
+      }
+      .manual-input {
+        background: #f9fafb;
+        border-radius: 12px;
+        padding: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-wrapper">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <div class="brand-icon"><i class="fas fa-link"></i></div>
+          <div class="brand-text">
+            Diem Danh BC<span><br />Sinh Vien</span>
+          </div>
+        </div>
+        <nav class="sidebar-nav">
+          <a href="dashboard.html"><i class="fas fa-home"></i>Trang chu</a>
+          <a href="scan.html" class="active"
+            ><i class="fas fa-qrcode"></i>Quet QR Diem Danh</a
+          >
+          <a href="history.html"
+            ><i class="fas fa-history"></i>Lich su diem danh</a
+          >
+          <a href="schedule.html"
+            ><i class="fas fa-calendar-alt"></i>Lich hoc</a
+          >
+          <a href="profile.html"><i class="fas fa-user-circle"></i>Ho so</a>
+        </nav>
+        <div class="sidebar-footer">
+          <button
+            onclick="logout()"
+            class="btn btn-sm btn-outline-danger w-100"
+          >
+            Dang xuat
+          </button>
+        </div>
+      </aside>
+
+      <div class="main-content">
+        <header class="top-header">
+          <span class="page-title"
+            ><i class="fas fa-qrcode me-2 text-primary"></i>Quet QR Diem
+            Danh</span
+          >
+        </header>
+
+        <div class="page-content">
+          <div class="row g-4 justify-content-center">
+            <!-- Camera Scanner -->
+            <div class="col-lg-6">
+              <div class="card-custom">
+                <div class="card-header-custom">
+                  <h5><i class="fas fa-camera me-2"></i>Camera Quet QR</h5>
+                  <div class="d-flex gap-2">
+                    <button
+                      class="btn btn-sm btn-success"
+                      id="startBtn"
+                      onclick="startScanner()"
+                    >
+                      <i class="fas fa-play me-1"></i>Bat dau
+                    </button>
+                    <button
+                      class="btn btn-sm btn-danger d-none"
+                      id="stopBtn"
+                      onclick="stopScanner()"
+                    >
+                      <i class="fas fa-stop me-1"></i>Dung
+                    </button>
+                  </div>
+                </div>
+                <div class="card-body-custom">
+                  <div id="reader"></div>
+                  <p
+                    class="text-center text-muted mt-3"
+                    style="font-size: 13px"
+                  >
+                    <i class="fas fa-info-circle me-1"></i>
+                    Huong camera vao ma QR duoc hien thi boi giang vien
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Result + Manual -->
+            <div class="col-lg-6">
+              <!-- Result -->
+              <div id="resultCard" class="mb-4" style="display: none"></div>
+
+              <!-- Manual Input -->
+              <div class="card-custom">
+                <div class="card-header-custom">
+                  <h5><i class="fas fa-keyboard me-2"></i>Nhap ma diem danh</h5>
+                </div>
+                <div class="card-body-custom">
+                  <p class="text-muted" style="font-size: 13px">
+                    Nhap ma 6 ky tu duoc hien thi tren man hinh giang vien
+                  </p>
+                  <div class="manual-input">
+                    <label class="form-label fw-medium">Ma diem danh</label>
+                    <input
+                      type="text"
+                      id="manualCode"
+                      class="form-control-custom"
+                      maxlength="6"
+                      style="
+                        text-transform: uppercase;
+                        font-size: 24px;
+                        letter-spacing: 6px;
+                        text-align: center;
+                        font-weight: 700;
+                      "
+                      oninput="this.value = this.value.toUpperCase()"
+                    />
+                    <button
+                      class="btn-primary-custom w-100 mt-3"
+                      onclick="manualSubmit()"
+                    >
+                      <i class="fas fa-check me-1"></i>Diem danh
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Instructions -->
+              <div class="card-custom mt-4">
+                <div class="card-header-custom">
+                  <h5>
+                    <i class="fas fa-question-circle me-2 text-info"></i>Huong
+                    dan
+                  </h5>
+                </div>
+                <div class="card-body-custom">
+                  <p class="fw-semibold mb-2" style="font-size: 13px">
+                    Quet QR (khuyen dung):
+                  </p>
+                  <ol style="font-size: 13px; padding-left: 20px" class="mb-3">
+                    <li class="mb-1">
+                      Nhan <strong>Bat dau</strong> de mo camera
+                    </li>
+                    <li class="mb-1">
+                      Huong camera vao ma QR tren man hinh giang vien
+                    </li>
+                    <li>He thong tu dong diem danh khi doc duoc QR</li>
+                  </ol>
+                  <p class="fw-semibold mb-2" style="font-size: 13px">
+                    Nhap ma tay (khi camera khong hoat dong):
+                  </p>
+                  <ol style="font-size: 13px; padding-left: 20px">
+                    <li class="mb-1">
+                      Giang vien hien <strong>ma 6 ky tu</strong> ben duoi hinh
+                      QR
+                    </li>
+                    <li class="mb-1">
+                      Nhap ma do vao o "Ma diem danh" ben tren
+                    </li>
+                    <li>Nhan <strong>Diem danh</strong></li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container"></div>
+    <script src="../assets/js/api.js"></script>
+    <script>
+      if (!requireAuth(["student"])) throw new Error();
+
+      let html5QrCode = null;
+      let scanning = false;
+      let lastScan = 0;
+
+      function startScanner() {
+        if (scanning) return;
+        html5QrCode = new Html5Qrcode("reader");
+        html5QrCode
+          .start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 250, height: 250 } },
+            onScanSuccess,
+            onScanError,
+          )
+          .then(() => {
+            scanning = true;
+            document.getElementById("startBtn").classList.add("d-none");
+            document.getElementById("stopBtn").classList.remove("d-none");
+          })
+          .catch((err) => showToast("Khong the mo camera: " + err, "error"));
+      }
+
+      function stopScanner() {
+        if (html5QrCode && scanning) {
+          html5QrCode.stop().then(() => {
+            scanning = false;
+            document.getElementById("startBtn").classList.remove("d-none");
+            document.getElementById("stopBtn").classList.add("d-none");
+          });
+        }
+      }
+
+      function onScanError() {} // suppress errors
+
+      async function onScanSuccess(decodedText) {
+        // Debounce 3 giay de tranh quet lien tuc
+        const now = Date.now();
+        if (now - lastScan < 3000) return;
+        lastScan = now;
+
+        stopScanner();
+        await submitAttendance(decodedText);
+      }
+
+      async function manualSubmit() {
+        const code = document
+          .getElementById("manualCode")
+          .value.trim()
+          .toUpperCase();
+        if (!code) return showToast("Vui long nhap ma diem danh", "warning");
+        if (code.length !== 6)
+          return showToast("Ma diem danh gom 6 ky tu", "warning");
+
+        const resultDiv = document.getElementById("resultCard");
+        resultDiv.style.display = "";
+        resultDiv.innerHTML = `<div class="card-custom p-4 text-center"><div class="spinner"></div><p class="text-muted mt-2">Dang xu ly diem danh...</p></div>`;
+
+        try {
+          const res = await API.manualAttend(code);
+          resultDiv.innerHTML = `
+        <div class="result-card success">
+          <div class="result-icon">✅</div>
+          <h4 style="color:#065F46" class="fw-bold">DIEM DANH THANH CONG!</h4>
+          <p class="text-muted">${res.message}</p>
+          <div class="d-flex flex-column gap-2 mt-3" style="font-size:13px;text-align:left;max-width:280px;margin:0 auto">
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Sinh vien:</span>
+              <strong>${res.data.fullName}</strong>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Ma SV:</span>
+              <strong>${res.data.studentCode}</strong>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Trang thai:</span>
+              ${statusBadge(res.data.status)}
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Thoi gian:</span>
+              <strong>${new Date(res.data.checkInTime).toLocaleTimeString("vi-VN")}</strong>
+            </div>
+          </div>
+          <button class="btn-primary-custom mt-4" onclick="resetScan()">
+            <i class="fas fa-redo me-1"></i>Nhap ma khac
+          </button>
+        </div>`;
+        } catch (err) {
+          const isAlready = err.message.includes("Already");
+          const isExpired = err.message.includes("expired");
+          resultDiv.innerHTML = `
+        <div class="result-card ${isAlready ? "warning" : "error"}">
+          <div class="result-icon">${isAlready ? "⚠️" : "❌"}</div>
+          <h4 style="color:${isAlready ? "#92400E" : "#991B1B"}" class="fw-bold">
+            ${isAlready ? "DA DIEM DANH ROI" : "DIEM DANH THAT BAI"}
+          </h4>
+          <p class="text-muted mt-2">${err.message}</p>
+          ${isExpired ? '<div class="alert-custom warning mt-3"><i class="fas fa-clock me-2"></i>Ma diem danh da het han. Yeu cau giang vien lam moi QR.</div>' : ""}
+          <button class="btn-primary-custom mt-4" onclick="resetScan()">
+            <i class="fas fa-redo me-1"></i>Thu lai
+          </button>
+        </div>`;
+        }
+      }
+
+      async function submitAttendance(qrData) {
+        const resultDiv = document.getElementById("resultCard");
+        resultDiv.style.display = "";
+        resultDiv.innerHTML = `<div class="card-custom p-4 text-center"><div class="spinner"></div><p class="text-muted mt-2">Dang xu ly diem danh...</p></div>`;
+
+        try {
+          let payload;
+          try {
+            payload = typeof qrData === "string" ? JSON.parse(qrData) : qrData;
+          } catch {
+            throw new Error("Dinh dang QR khong hop le");
+          }
+
+          const res = await API.scanQR(payload);
+
+          resultDiv.innerHTML = `
+        <div class="result-card success">
+          <div class="result-icon">✅</div>
+          <h4 style="color:#065F46" class="fw-bold">DIEM DANH THANH CONG!</h4>
+          <p class="text-muted">${res.message}</p>
+          <div class="d-flex flex-column gap-2 mt-3" style="font-size:13px;text-align:left;max-width:280px;margin:0 auto">
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Sinh vien:</span>
+              <strong>${res.data.fullName}</strong>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Ma SV:</span>
+              <strong>${res.data.studentCode}</strong>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Trang thai:</span>
+              ${statusBadge(res.data.status)}
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Thoi gian:</span>
+              <strong>${new Date(res.data.checkInTime).toLocaleTimeString("vi-VN")}</strong>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Blockchain:</span>
+              <span class="bc-badge">Dang xu ly...</span>
+            </div>
+          </div>
+          <button class="btn-primary-custom mt-4" onclick="resetScan()">
+            <i class="fas fa-redo me-1"></i>Quet tiep
+          </button>
+        </div>`;
+        } catch (err) {
+          const isAlready = err.message.includes("Already");
+          const isExpired = err.message.includes("expired");
+
+          resultDiv.innerHTML = `
+        <div class="result-card ${isAlready ? "warning" : "error"}">
+          <div class="result-icon">${isAlready ? "⚠️" : "❌"}</div>
+          <h4 style="color:${isAlready ? "#92400E" : "#991B1B"}" class="fw-bold">
+            ${isAlready ? "DA DIEM DANH ROI" : "DIEM DANH THAT BAI"}
+          </h4>
+          <p class="text-muted mt-2">${err.message}</p>
+          ${isExpired ? '<div class="alert-custom warning mt-3"><i class="fas fa-clock me-2"></i>Ma QR da het han. Yeu cau giang vien lam moi QR.</div>' : ""}
+          <button class="btn-primary-custom mt-4" onclick="resetScan()">
+            <i class="fas fa-redo me-1"></i>Thu lai
+          </button>
+        </div>`;
+        }
+      }
+
+      function resetScan() {
+        document.getElementById("resultCard").style.display = "none";
+        document.getElementById("manualCode").value = "";
+      }
+
+      function logout() {
+        Auth.clear();
+        window.location.href = "../login.html";
+      }
+    </script>
+  </body>
+</html>

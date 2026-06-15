@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QR Code Diem Danh - Giang Vien</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="../assets/css/main.css" />
+    <style>
+      .qr-wrapper {
+        background: linear-gradient(135deg, #1e3a5f, #2563eb);
+        border-radius: 20px;
+        padding: 30px;
+        text-align: center;
+        color: #fff;
+        position: relative;
+        overflow: hidden;
+      }
+      .qr-wrapper::before {
+        content: "";
+        position: absolute;
+        top: -40px;
+        right: -40px;
+        width: 150px;
+        height: 150px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 50%;
+      }
+      .qr-img-frame {
+        background: #fff;
+        border-radius: 16px;
+        padding: 12px;
+        display: inline-block;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+      }
+      .qr-img-frame img {
+        display: block;
+        border-radius: 8px;
+      }
+      .timer-ring {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        font-size: 28px;
+        font-weight: 800;
+        margin: 16px 0 8px;
+      }
+      .timer-ring.urgent {
+        background: rgba(220, 38, 38, 0.3);
+        animation: pulse 1s infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.05);
+        }
+      }
+      .attendance-live {
+        max-height: 280px;
+        overflow-y: auto;
+      }
+      .manual-code-box {
+        background: rgba(255, 255, 255, 0.15);
+        border-radius: 12px;
+        padding: 14px 20px;
+        margin-top: 16px;
+      }
+      .manual-code-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        opacity: 0.7;
+        margin-bottom: 6px;
+      }
+      .manual-code-value {
+        font-size: 32px;
+        font-weight: 900;
+        letter-spacing: 8px;
+        color: #fff;
+        font-family: "Courier New", monospace;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      }
+      .manual-code-hint {
+        font-size: 11px;
+        opacity: 0.65;
+        margin-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-wrapper">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <div class="brand-icon"><i class="fas fa-link"></i></div>
+          <div class="brand-text">
+            Diem Danh BC<span><br />Giang Vien</span>
+          </div>
+        </div>
+        <nav class="sidebar-nav">
+          <a href="dashboard.html"><i class="fas fa-home"></i>Dashboard</a>
+          <a href="classes.html"><i class="fas fa-school"></i>Lop phu trach</a>
+          <a href="sessions.html"
+            ><i class="fas fa-calendar-alt"></i>Buoi hoc</a
+          >
+          <a href="qr.html" class="active"
+            ><i class="fas fa-qrcode"></i>Tao QR Code</a
+          >
+          <a href="attendance.html"
+            ><i class="fas fa-clipboard-check"></i>Diem danh</a
+          >
+          <a href="reports.html"><i class="fas fa-file-alt"></i>Bao cao</a>
+        </nav>
+        <div class="sidebar-footer">
+          <button
+            onclick="logout()"
+            class="btn btn-sm btn-outline-danger w-100"
+          >
+            Dang xuat
+          </button>
+        </div>
+      </aside>
+
+      <div class="main-content">
+        <header class="top-header">
+          <span class="page-title"
+            ><i class="fas fa-qrcode me-2 text-primary"></i>QR Code Diem
+            Danh</span
+          >
+        </header>
+
+        <div class="page-content">
+          <!-- Session Selector -->
+          <div class="card-custom mb-4">
+            <div class="card-body-custom">
+              <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                  <label class="form-label fw-medium">Chon buoi hoc</label>
+                  <select
+                    id="sessionSelect"
+                    class="form-select"
+                    onchange="onSessionChange()"
+                  >
+                    <option value="">-- Chon buoi hoc --</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <button class="btn-primary-custom w-100" onclick="loadQR()">
+                    <i class="fas fa-sync me-1"></i>Tai QR
+                  </button>
+                </div>
+                <div class="col-md-4">
+                  <button
+                    class="btn btn-outline-success w-100"
+                    onclick="refreshQR()"
+                    id="refreshBtn"
+                    disabled
+                  >
+                    <i class="fas fa-redo me-1"></i>Lam moi QR (reset timer)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-4 d-none" id="qrSection">
+            <!-- QR Code Display -->
+            <div class="col-lg-5">
+              <div class="qr-wrapper">
+                <h5 class="fw-bold mb-1" id="qr-className">Lop hoc</h5>
+                <p
+                  style="font-size: 13px; opacity: 0.8; margin-bottom: 16px"
+                  id="qr-sessionInfo"
+                >
+                  -
+                </p>
+
+                <div class="qr-img-frame">
+                  <img
+                    id="qrImage"
+                    src=""
+                    alt="QR Code"
+                    width="220"
+                    height="220"
+                  />
+                </div>
+
+                <div class="timer-ring" id="timerRing">
+                  <span id="timerDisplay">--</span>
+                </div>
+                <p id="timerLabel" style="font-size: 13px; opacity: 0.8">
+                  Thoi gian con lai
+                </p>
+
+                <div class="mt-3 d-flex gap-2 justify-content-center">
+                  <span
+                    class="badge bg-light text-dark"
+                    id="qr-status"
+                    style="font-size: 13px"
+                    >-</span
+                  >
+                </div>
+
+                <!-- Manual code display -->
+                <div
+                  class="manual-code-box"
+                  id="manualCodeBox"
+                  style="display: none"
+                >
+                  <div class="manual-code-label">
+                    <i class="fas fa-keyboard me-1"></i>Ma nhap
+                  </div>
+                  <div class="manual-code-value" id="manualCodeDisplay">
+                    ------
+                  </div>
+                  <div class="manual-code-hint">
+                    Sinh vien nhap ma nay tren trang Quet QR
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-3 d-flex gap-2">
+                <button
+                  class="btn btn-outline-primary flex-1"
+                  onclick="printQR()"
+                >
+                  <i class="fas fa-print me-1"></i>In QR
+                </button>
+                <button
+                  class="btn btn-outline-secondary flex-1"
+                  onclick="downloadQR()"
+                >
+                  <i class="fas fa-download me-1"></i>Tai xuong
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Attendance -->
+            <div class="col-lg-7">
+              <div class="card-custom h-100">
+                <div class="card-header-custom">
+                  <h5>
+                    <i class="fas fa-users me-2 text-success"></i>Diem danh truc
+                    tiep
+                  </h5>
+                  <div>
+                    <span class="badge-custom success me-2" id="presentCount"
+                      >0 co mat</span
+                    >
+                    <span class="badge-custom danger" id="absentCount"
+                      >0 vang</span
+                    >
+                  </div>
+                </div>
+                <div class="attendance-live p-3">
+                  <table class="table-custom">
+                    <thead>
+                      <tr>
+                        <th>Ma SV</th>
+                        <th>Ho ten</th>
+                        <th>Gio vao</th>
+                        <th>Trang thai</th>
+                        <th>Blockchain</th>
+                      </tr>
+                    </thead>
+                    <tbody id="liveAttTbl">
+                      <tr>
+                        <td colspan="5" class="text-center py-3 text-muted">
+                          Chua co diem danh
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="card-body-custom pt-2">
+                  <div class="progress-bar-custom">
+                    <div
+                      class="progress-fill"
+                      id="attProgress"
+                      style="width: 0%"
+                    ></div>
+                  </div>
+                  <div class="d-flex justify-content-between mt-1">
+                    <small class="text-muted" id="attProgressLabel"
+                      >0 / 0 sinh vien</small
+                    >
+                    <small class="text-muted" id="attRate">0%</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- No session selected placeholder -->
+          <div id="qrPlaceholder" class="text-center py-5">
+            <i
+              class="fas fa-qrcode text-muted"
+              style="font-size: 80px; opacity: 0.3"
+            ></i>
+            <p class="text-muted mt-3 fs-5">
+              Chon buoi hoc va nhan "Tai QR" de hien thi ma QR diem danh
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container"></div>
+    <script src="../assets/js/api.js"></script>
+    <script>
+      if (!requireAuth(["teacher"])) throw new Error();
+
+      let currentSessionId = null,
+        timerInterval = null,
+        liveInterval = null;
+      let qrExpiredAt = null;
+
+      async function loadSessions() {
+        try {
+          const res = await API.getSessions({ limit: 50 });
+          const sel = document.getElementById("sessionSelect");
+          res.data.forEach((s) => {
+            sel.innerHTML += `<option value="${s.SessionID}" data-class="${s.ClassName}" data-code="${s.ClassCode}" data-date="${s.SessionDate}" data-start="${s.StartTime}" data-end="${s.EndTime}">
+          ${s.ClassCode} - ${formatDate(s.SessionDate)} ${formatTime(s.StartTime)} (${s.Status})
+        </option>`;
+          });
+
+          // Pre-select if sessionId in URL
+          const urlParams = new URLSearchParams(window.location.search);
+          const sid = urlParams.get("sessionId");
+          if (sid) {
+            sel.value = sid;
+            onSessionChange();
+            loadQR();
+          }
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      }
+
+      function onSessionChange() {
+        const sid = document.getElementById("sessionSelect").value;
+        document.getElementById("refreshBtn").disabled = !sid;
+        if (!sid) {
+          document.getElementById("qrSection").classList.add("d-none");
+          document.getElementById("qrPlaceholder").classList.remove("d-none");
+        }
+      }
+
+      async function loadQR() {
+        const sel = document.getElementById("sessionSelect");
+        const sid = sel.value;
+        if (!sid) return showToast("Chon buoi hoc truoc", "warning");
+
+        currentSessionId = sid;
+        const opt = sel.options[sel.selectedIndex];
+
+        document.getElementById("qr-className").textContent =
+          `${opt.dataset.code} - ${opt.dataset.class}`;
+        document.getElementById("qr-sessionInfo").textContent =
+          `${formatDate(opt.dataset.date)} | ${formatTime(opt.dataset.start)} - ${formatTime(opt.dataset.end)}`;
+
+        try {
+          // Always generate a fresh QR so timer starts counting from now
+          const res = await API.refreshQR(sid);
+          const qrCode = res.data.qrCode;
+          const qrExpired = res.data.qrExpired;
+
+          if (!qrCode) throw new Error("QR code data is empty");
+
+          const img = document.getElementById("qrImage");
+          img.src = qrCode;
+
+          document.getElementById("qr-status").textContent = "active";
+          qrExpiredAt = new Date(qrExpired);
+          startTimer();
+
+          // Show manual code
+          const mc = res.data.manualCode;
+          if (mc) {
+            document.getElementById("manualCodeDisplay").textContent = mc;
+            document.getElementById("manualCodeBox").style.display = "";
+          }
+
+          // Show QR section, hide placeholder
+          document.getElementById("qrSection").classList.remove("d-none");
+          document.getElementById("qrPlaceholder").classList.add("d-none");
+
+          loadLiveAttendance();
+          if (liveInterval) clearInterval(liveInterval);
+          liveInterval = setInterval(loadLiveAttendance, 5000);
+        } catch (err) {
+          showToast("Loi tai QR: " + err.message, "error");
+        }
+      }
+
+      async function refreshQR() {
+        if (!currentSessionId) return;
+        try {
+          const res = await API.refreshQR(currentSessionId);
+          document.getElementById("qrImage").src = res.data.qrCode;
+          qrExpiredAt = new Date(res.data.qrExpired);
+          startTimer();
+          const mc = res.data.manualCode;
+          if (mc) {
+            document.getElementById("manualCodeDisplay").textContent = mc;
+            document.getElementById("manualCodeBox").style.display = "";
+          }
+          showToast("QR da duoc lam moi!", "success");
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      }
+
+      function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        updateTimer();
+        timerInterval = setInterval(updateTimer, 1000);
+      }
+
+      function updateTimer() {
+        if (!qrExpiredAt) return;
+        const now = new Date();
+        const diff = Math.max(0, Math.floor((qrExpiredAt - now) / 1000));
+        const mins = Math.floor(diff / 60);
+        const secs = diff % 60;
+        const ring = document.getElementById("timerRing");
+
+        document.getElementById("timerDisplay").textContent =
+          `${mins}:${secs.toString().padStart(2, "0")}`;
+        ring.className = `timer-ring ${diff <= 30 ? "urgent" : ""}`;
+        document.getElementById("timerLabel").textContent =
+          diff === 0 ? "QR DA HET HAN" : "Thoi gian con lai";
+      }
+
+      async function loadLiveAttendance() {
+        if (!currentSessionId) return;
+        try {
+          const res = await API.getSessionAttendance(currentSessionId);
+          const tbl = document.getElementById("liveAttTbl");
+          const s = res.summary;
+
+          document.getElementById("presentCount").textContent =
+            `${s.present + s.late} co mat`;
+          document.getElementById("absentCount").textContent =
+            `${s.enrolled - s.total} vang`;
+
+          const rate =
+            s.enrolled > 0
+              ? Math.round(((s.present + s.late) / s.enrolled) * 100)
+              : 0;
+          document.getElementById("attProgress").style.width = rate + "%";
+          document.getElementById("attProgress").className =
+            `progress-fill ${progressClass(rate)}`;
+          document.getElementById("attProgressLabel").textContent =
+            `${s.present + s.late} / ${s.enrolled} sinh vien`;
+          document.getElementById("attRate").textContent = rate + "%";
+
+          if (!res.data.length) {
+            tbl.innerHTML =
+              '<tr><td colspan="5" class="text-center py-3 text-muted">Chua co diem danh</td></tr>';
+            return;
+          }
+
+          tbl.innerHTML = res.data
+            .map(
+              (a) => `
+        <tr>
+          <td><strong>${a.StudentCode}</strong></td>
+          <td>${a.FullName}</td>
+          <td>${new Date(a.CheckInTime).toLocaleTimeString("vi-VN")}</td>
+          <td>${statusBadge(a.Status)}</td>
+          <td>
+            ${
+              a.TransactionHash
+                ? `<span class="bc-badge" title="${a.TransactionHash}">${a.TransactionHash.slice(0, 10)}...</span>`
+                : `<span class="badge-custom warning">Cho xu ly</span>`
+            }
+          </td>
+        </tr>`,
+            )
+            .join("");
+        } catch {}
+      }
+
+      function printQR() {
+        const img = document.getElementById("qrImage").src;
+        const w = window.open("", "_blank");
+        w.document.write(`<html><body style="text-align:center;padding:40px">
+      <h2>QR Code Diem Danh</h2>
+      <img src="${img}" style="width:300px">
+      <p>${document.getElementById("qr-className").textContent}</p>
+      <p>${document.getElementById("qr-sessionInfo").textContent}</p>
+      <script>window.print();<\/script></body></html>`);
+      }
+
+      function downloadQR() {
+        const img = document.getElementById("qrImage").src;
+        const a = document.createElement("a");
+        a.href = img;
+        a.download = `qr_session_${currentSessionId}.png`;
+        a.click();
+      }
+
+      function logout() {
+        Auth.clear();
+        window.location.href = "../login.html";
+      }
+      loadSessions();
+    </script>
+  </body>
+</html>

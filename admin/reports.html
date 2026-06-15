@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bao cao - Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="app-wrapper">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fas fa-link"></i></div>
+      <div class="brand-text">Diem Danh BC<span><br>Admin Panel</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Tong quan</div>
+      <a href="dashboard.html"><i class="fas fa-home"></i>Dashboard</a>
+      <div class="nav-section-title">Quan ly</div>
+      <a href="students.html"><i class="fas fa-user-graduate"></i>Sinh vien</a>
+      <a href="teachers.html"><i class="fas fa-chalkboard-teacher"></i>Giang vien</a>
+      <a href="classes.html"><i class="fas fa-school"></i>Lop hoc</a>
+      <a href="sessions.html"><i class="fas fa-calendar-alt"></i>Buoi hoc</a>
+      <a href="attendance.html"><i class="fas fa-clipboard-check"></i>Diem danh</a>
+      <div class="nav-section-title">Blockchain</div>
+      <a href="blockchain.html"><i class="fas fa-cubes"></i>Giao dich</a>
+      <div class="nav-section-title">He thong</div>
+      <a href="config.html"><i class="fas fa-cogs"></i>Cau hinh Khoa/Nganh</a>
+      <div class="nav-section-title">Bao cao</div>
+      <a href="reports.html" class="active"><i class="fas fa-file-alt"></i>Bao cao</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button onclick="logout()" class="btn btn-sm btn-outline-danger w-100" style="border-radius:8px;font-size:12px">
+        <i class="fas fa-sign-out-alt me-1"></i>Dang xuat
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-header">
+      <span class="page-title"><i class="fas fa-file-alt me-2 text-primary"></i>Bao Cao Chuyen Can</span>
+    </header>
+
+    <div class="page-content">
+      <div class="card-custom mb-4">
+        <div class="card-body-custom">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+              <label class="form-label fw-medium">Chon lop hoc</label>
+              <select id="classSelect" class="form-select" onchange="loadReport()">
+                <option value="">-- Chon lop de xem bao cao --</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <button class="btn btn-success w-100" onclick="exportExcel()" id="excelBtn" disabled>
+                <i class="fas fa-file-excel me-1"></i>Xuat Excel
+              </button>
+            </div>
+            <div class="col-md-3">
+              <button class="btn btn-danger w-100" onclick="exportPDF()" id="pdfBtn" disabled>
+                <i class="fas fa-file-pdf me-1"></i>Xuat PDF
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="reportContent" style="display:none">
+        <div class="row g-3 mb-4" id="reportStats"></div>
+        <div class="row g-4">
+          <div class="col-lg-5">
+            <div class="card-custom">
+              <div class="card-header-custom"><h5>Bieu do chuyen can</h5></div>
+              <div class="card-body-custom" style="height:300px"><canvas id="rateChart"></canvas></div>
+            </div>
+          </div>
+          <div class="col-lg-7">
+            <div class="card-custom">
+              <div class="card-header-custom">
+                <h5>Bang tong ket sinh vien</h5>
+                <span class="badge bg-primary" id="rCount">0 sinh vien</span>
+              </div>
+              <div class="table-responsive">
+                <table class="table-custom">
+                  <thead>
+                    <tr><th>#</th><th>Ma SV</th><th>Ho ten</th><th>Tong buoi</th><th>Co mat</th><th>Vang</th><th>Tre</th><th>Ti le</th></tr>
+                  </thead>
+                  <tbody id="reportTbl"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="reportPlaceholder" class="text-center py-5">
+        <i class="fas fa-chart-bar text-muted" style="font-size:80px;opacity:.3"></i>
+        <p class="text-muted mt-3 fs-5">Chon lop hoc de xem bao cao chuyen can</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script>
+  if (!requireAuth(['admin'])) throw new Error();
+
+  let rateChartInst = null, selectedClassId = null;
+
+  async function init() {
+    try {
+      const res = await API.getClasses();
+      const sel = document.getElementById('classSelect');
+      res.data.forEach(c => {
+        sel.innerHTML += `<option value="${c.ClassID}">${c.ClassCode} - ${c.ClassName}</option>`;
+      });
+    } catch {}
+  }
+
+  async function loadReport() {
+    selectedClassId = document.getElementById('classSelect').value;
+    if (!selectedClassId) {
+      document.getElementById('reportContent').style.display = 'none';
+      document.getElementById('reportPlaceholder').style.display = '';
+      document.getElementById('excelBtn').disabled = true;
+      document.getElementById('pdfBtn').disabled   = true;
+      return;
+    }
+
+    document.getElementById('excelBtn').disabled = false;
+    document.getElementById('pdfBtn').disabled   = false;
+
+    try {
+      const res = await API.getClassStats(selectedClassId);
+      const d   = res.data;
+
+      document.getElementById('reportContent').style.display = '';
+      document.getElementById('reportPlaceholder').style.display = 'none';
+
+      const avgRate = d.students.length > 0
+        ? Math.round(d.students.reduce((a, s) => a + (s.Rate || 0), 0) / d.students.length)
+        : 0;
+
+      document.getElementById('reportStats').innerHTML = `
+        <div class="col-sm-6 col-lg-3">
+          <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-school"></i></div>
+          <div class="stat-body"><div class="stat-value">${d.class.ClassName}</div><div class="stat-label">Lop hoc</div></div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="stat-card"><div class="stat-icon green"><i class="fas fa-users"></i></div>
+          <div class="stat-body"><div class="stat-value">${d.summary.totalStudents}</div><div class="stat-label">Sinh vien</div></div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="stat-card"><div class="stat-icon orange"><i class="fas fa-calendar"></i></div>
+          <div class="stat-body"><div class="stat-value">${d.summary.totalSessions}</div><div class="stat-label">Tong buoi hoc</div></div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="stat-card"><div class="stat-icon purple"><i class="fas fa-chart-line"></i></div>
+          <div class="stat-body"><div class="stat-value">${avgRate}%</div><div class="stat-label">Ti le TB</div></div></div>
+        </div>`;
+
+      document.getElementById('rCount').textContent = d.students.length + ' sinh vien';
+      document.getElementById('reportTbl').innerHTML = d.students.map((s, i) => `
+        <tr>
+          <td>${i+1}</td>
+          <td><strong>${s.StudentCode}</strong></td>
+          <td>${s.FullName}</td>
+          <td>${s.TotalSessions}</td>
+          <td><span class="badge-custom success">${s.Present || 0}</span></td>
+          <td><span class="badge-custom danger">${s.Absent || 0}</span></td>
+          <td><span class="badge-custom warning">${s.Late || 0}</span></td>
+          <td><strong class="${rateClass(s.Rate || 0)}">${s.Rate || 0}%</strong></td>
+        </tr>`).join('');
+
+      if (rateChartInst) rateChartInst.destroy();
+      const ctx = document.getElementById('rateChart').getContext('2d');
+      rateChartInst = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: d.students.map(s => s.StudentCode),
+          datasets: [{
+            label: 'Ti le chuyen can (%)',
+            data:  d.students.map(s => s.Rate || 0),
+            backgroundColor: d.students.map(s => (s.Rate||0) >= 80 ? '#D1FAE5' : (s.Rate||0) >= 60 ? '#FEF3C7' : '#FEE2E2'),
+            borderColor:     d.students.map(s => (s.Rate||0) >= 80 ? '#059669' : (s.Rate||0) >= 60 ? '#D97706' : '#DC2626'),
+            borderWidth: 2, borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+        }
+      });
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function exportExcel() {
+    if (!selectedClassId) return;
+    window.open(API.exportExcel(selectedClassId), '_blank');
+  }
+  function exportPDF() {
+    if (!selectedClassId) return;
+    window.open(API.exportPDF(selectedClassId), '_blank');
+  }
+
+  function logout() { Auth.clear(); window.location.href = '../login.html'; }
+  init();
+</script>
+</body>
+</html>

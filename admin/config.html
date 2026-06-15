@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cau hinh Khoa/Nganh - Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <style>
+    .config-list { list-style: none; padding: 0; margin: 0; }
+    .config-list li {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; border-radius: 8px; margin-bottom: 6px;
+      background: #f8faff; border: 1px solid #e0ecff;
+      font-size: 14px;
+    }
+    .config-list li:hover { background: #eff6ff; }
+    .add-row { display: flex; gap: 8px; margin-top: 12px; }
+    .add-row input { flex: 1; }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fas fa-link"></i></div>
+      <div class="brand-text">Diem Danh BC<span><br>Admin Panel</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Tong quan</div>
+      <a href="dashboard.html"><i class="fas fa-home"></i>Dashboard</a>
+      <div class="nav-section-title">Quan ly</div>
+      <a href="students.html"><i class="fas fa-user-graduate"></i>Sinh vien</a>
+      <a href="teachers.html"><i class="fas fa-chalkboard-teacher"></i>Giang vien</a>
+      <a href="classes.html"><i class="fas fa-school"></i>Lop hoc</a>
+      <a href="sessions.html"><i class="fas fa-calendar-alt"></i>Buoi hoc</a>
+      <a href="attendance.html"><i class="fas fa-clipboard-check"></i>Diem danh</a>
+      <div class="nav-section-title">Blockchain</div>
+      <a href="blockchain.html"><i class="fas fa-cubes"></i>Giao dich</a>
+      <div class="nav-section-title">He thong</div>
+      <a href="config.html" class="active"><i class="fas fa-cogs"></i>Cau hinh Khoa/Nganh</a>
+      <a href="reports.html"><i class="fas fa-file-alt"></i>Bao cao</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button onclick="logout()" class="btn btn-sm btn-outline-danger w-100" style="border-radius:8px;font-size:12px">
+        <i class="fas fa-sign-out-alt me-1"></i>Dang xuat
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-header">
+      <span class="page-title"><i class="fas fa-cogs me-2 text-primary"></i>Cau hinh Khoa / Nganh / Mon day</span>
+    </header>
+
+    <div class="page-content">
+      <div class="row g-4">
+
+        <!-- Khoa (Departments) -->
+        <div class="col-lg-4">
+          <div class="card-custom h-100">
+            <div class="card-header-custom">
+              <h5><i class="fas fa-building me-2 text-primary"></i>Danh sach Khoa</h5>
+            </div>
+            <div class="card-body-custom">
+              <ul class="config-list" id="deptList"></ul>
+              <div class="add-row">
+                <input type="text" id="newDept" class="form-control-custom" placeholder="Ten khoa moi..." onkeydown="if(event.key==='Enter') addItem('departments','newDept')">
+                <button class="btn-primary-custom" onclick="addItem('departments','newDept')">
+                  <i class="fas fa-plus"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nganh (Majors) -->
+        <div class="col-lg-4">
+          <div class="card-custom h-100">
+            <div class="card-header-custom">
+              <h5><i class="fas fa-graduation-cap me-2 text-success"></i>Danh sach Nganh hoc</h5>
+            </div>
+            <div class="card-body-custom">
+              <ul class="config-list" id="majorList"></ul>
+              <div class="add-row">
+                <input type="text" id="newMajor" class="form-control-custom" placeholder="Ten nganh moi..." onkeydown="if(event.key==='Enter') addItem('majors','newMajor')">
+                <button class="btn-primary-custom" onclick="addItem('majors','newMajor')">
+                  <i class="fas fa-plus"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mon day (Subjects) -->
+        <div class="col-lg-4">
+          <div class="card-custom h-100">
+            <div class="card-header-custom">
+              <h5><i class="fas fa-book me-2 text-warning"></i>Danh sach Mon day</h5>
+            </div>
+            <div class="card-body-custom">
+              <ul class="config-list" id="subjectList"></ul>
+              <div class="add-row">
+                <input type="text" id="newSubject" class="form-control-custom" placeholder="Ten mon day moi..." onkeydown="if(event.key==='Enter') addItem('subjects','newSubject')">
+                <button class="btn-primary-custom" onclick="addItem('subjects','newSubject')">
+                  <i class="fas fa-plus"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script>
+  if (!requireAuth(['admin'])) throw new Error();
+
+  const typeMap = {
+    departments: { listId: 'deptList',    label: 'khoa' },
+    majors:      { listId: 'majorList',   label: 'nganh' },
+    subjects:    { listId: 'subjectList', label: 'mon day' },
+  };
+
+  function renderList(type, items) {
+    const ul = document.getElementById(typeMap[type].listId);
+    if (!items.length) {
+      ul.innerHTML = '<li style="color:#9ca3af;justify-content:center">Chua co du lieu</li>';
+      return;
+    }
+    ul.innerHTML = items.map(name => `
+      <li>
+        <span>${name}</span>
+        <button class="btn btn-sm btn-outline-danger" style="padding:2px 8px" onclick="removeItem('${type}','${name.replace(/'/g,"\\'")}')">
+          <i class="fas fa-times"></i>
+        </button>
+      </li>`).join('');
+  }
+
+  async function loadConfig() {
+    try {
+      const res = await API.getConfig();
+      renderList('departments', res.data.departments || []);
+      renderList('majors',      res.data.majors      || []);
+      renderList('subjects',    res.data.subjects    || []);
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  async function addItem(type, inputId) {
+    const input = document.getElementById(inputId);
+    const name  = input.value.trim();
+    if (!name) return showToast('Vui long nhap ten', 'warning');
+    try {
+      const endpointMap = { departments: 'Department', majors: 'Major', subjects: 'Subject' };
+      const res = await API['add' + endpointMap[type]](name);
+      renderList(type, res.data);
+      input.value = '';
+      showToast('Da them thanh cong!', 'success');
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  async function removeItem(type, name) {
+    if (!await confirmDialog(`Xoa "${name}" khoi danh sach?`)) return;
+    try {
+      const res = await API.removeConfigItem(type, name);
+      renderList(type, res.data);
+      showToast('Da xoa!', 'success');
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function logout() { Auth.clear(); window.location.href = '../login.html'; }
+  loadConfig();
+</script>
+</body>
+</html>

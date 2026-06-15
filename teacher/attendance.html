@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diem danh - Giang Vien</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<div class="app-wrapper">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fas fa-link"></i></div>
+      <div class="brand-text">Diem Danh BC<span><br>Giang Vien</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html"><i class="fas fa-home"></i>Dashboard</a>
+      <a href="classes.html"><i class="fas fa-school"></i>Lop phu trach</a>
+      <a href="sessions.html"><i class="fas fa-calendar-alt"></i>Buoi hoc</a>
+      <a href="qr.html"><i class="fas fa-qrcode"></i>Tao QR Code</a>
+      <a href="attendance.html" class="active"><i class="fas fa-clipboard-check"></i>Diem danh</a>
+      <a href="reports.html"><i class="fas fa-file-alt"></i>Bao cao</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button onclick="logout()" class="btn btn-sm btn-outline-danger w-100">Dang xuat</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-header">
+      <span class="page-title"><i class="fas fa-clipboard-check me-2 text-primary"></i>Quan ly Diem Danh</span>
+    </header>
+
+    <div class="page-content">
+      <div class="card-custom mb-4">
+        <div class="card-body-custom">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-medium">Lop hoc</label>
+              <select class="form-select" id="classFilter" onchange="onClassChange()">
+                <option value="">Tat ca lop hoc</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-medium">Buoi hoc</label>
+              <select class="form-select" id="sessionFilter" onchange="loadAttendances()">
+                <option value="">Tat ca buoi hoc</option>
+              </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+              <button class="btn btn-outline-secondary w-100" onclick="resetFilter()"><i class="fas fa-redo me-1"></i>Dat lai</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="row g-3 mb-4" id="summaryCards" style="display:none!important"></div>
+
+      <div class="card-custom">
+        <div class="card-header-custom">
+          <h5>Ket qua diem danh <span class="badge bg-primary ms-2" id="totalCount">0</span></h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table-custom">
+            <thead>
+              <tr><th>#</th><th>Sinh vien</th><th>Lop</th><th>Ngay hoc</th><th>Gio diem danh</th><th>Trang thai</th><th>Blockchain</th><th>Thao tac</th></tr>
+            </thead>
+            <tbody id="attendanceTbl">
+              <tr><td colspan="8" class="text-center py-4 text-muted">Chon lop hoc hoac buoi hoc de xem</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-backdrop-custom d-none" id="editModal">
+  <div class="modal-box" style="max-width:380px">
+    <div class="modal-header">
+      <h4>Cap nhat trang thai</h4>
+      <button class="modal-close" onclick="closeEditModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <p id="editInfo" class="text-muted mb-3"></p>
+      <label class="form-label fw-medium">Trang thai moi</label>
+      <select id="newStatus" class="form-control-custom">
+        <option value="present">Co mat</option>
+        <option value="absent">Vang</option>
+        <option value="late">Tre</option>
+        <option value="excused">Co phep</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline-secondary" onclick="closeEditModal()">Huy</button>
+      <button class="btn-primary-custom" onclick="saveStatus()"><i class="fas fa-save me-1"></i>Luu</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script>
+  if (!requireAuth(['teacher', 'admin'])) throw new Error();
+
+  let editAttId = null;
+
+  async function loadClasses() {
+    try {
+      const res = await API.getClasses();
+      const sel = document.getElementById('classFilter');
+      res.data.forEach(c => {
+        sel.innerHTML += `<option value="${c.ClassID}">${c.ClassCode} - ${c.ClassName}</option>`;
+      });
+      const urlSessionId = new URLSearchParams(window.location.search).get('sessionId');
+      if (urlSessionId) {
+        document.getElementById('sessionFilter').innerHTML += `<option value="${urlSessionId}" selected>Buoi #${urlSessionId}</option>`;
+        loadAttendances();
+      }
+    } catch {}
+  }
+
+  async function onClassChange() {
+    const classId = document.getElementById('classFilter').value;
+    const sel = document.getElementById('sessionFilter');
+    sel.innerHTML = '<option value="">Tat ca buoi hoc</option>';
+    if (classId) {
+      try {
+        const res = await API.getSessions({ classId, limit: 100 });
+        res.data.forEach(s => {
+          sel.innerHTML += `<option value="${s.SessionID}">${formatDate(s.SessionDate)} ${formatTime(s.StartTime)}</option>`;
+        });
+      } catch {}
+    }
+    loadAttendances();
+  }
+
+  async function loadAttendances() {
+    const classId   = document.getElementById('classFilter').value;
+    const sessionId = document.getElementById('sessionFilter').value
+                   || new URLSearchParams(window.location.search).get('sessionId') || '';
+    const tbody     = document.getElementById('attendanceTbl');
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4"><div class="spinner"></div></td></tr>';
+
+    try {
+      const res = await API.getAttendances({ classId, sessionId, limit: 200 });
+      document.getElementById('totalCount').textContent = res.data.length;
+
+      if (!res.data.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">Khong co ban ghi diem danh nao</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = res.data.map((a, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>
+            <div class="fw-semibold">${a.StudentCode}</div>
+            <small class="text-muted">${a.FullName}</small>
+          </td>
+          <td>${a.ClassCode}</td>
+          <td>${formatDate(a.SessionDate)}</td>
+          <td>${formatDateTime(a.CheckInTime)}</td>
+          <td>${statusBadge(a.Status)}</td>
+          <td>
+            ${a.TransactionHash
+              ? `<span class="badge-custom success" title="${a.TransactionHash}"><i class="fas fa-check-circle me-1"></i>On-chain</span>`
+              : '<span class="badge-custom warning"><i class="fas fa-clock me-1"></i>Cho</span>'}
+          </td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary" onclick="openEditModal(${a.AttendanceID}, '${a.StudentCode}', '${a.Status}')">
+              <i class="fas fa-edit"></i>
+            </button>
+          </td>
+        </tr>`).join('');
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function openEditModal(id, code, status) {
+    editAttId = id;
+    document.getElementById('editInfo').textContent = `Sinh vien: ${code}`;
+    document.getElementById('newStatus').value = status;
+    document.getElementById('editModal').classList.remove('d-none');
+  }
+  function closeEditModal() {
+    document.getElementById('editModal').classList.add('d-none');
+    editAttId = null;
+  }
+
+  async function saveStatus() {
+    try {
+      await API.updateAttendance(editAttId, { status: document.getElementById('newStatus').value });
+      showToast('Cap nhat thanh cong!', 'success');
+      closeEditModal();
+      loadAttendances();
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function resetFilter() {
+    document.getElementById('classFilter').value   = '';
+    document.getElementById('sessionFilter').value = '';
+    document.getElementById('sessionFilter').innerHTML = '<option value="">Tat ca buoi hoc</option>';
+    loadAttendances();
+  }
+
+  function logout() { Auth.clear(); window.location.href = '../login.html'; }
+  loadClasses();
+</script>
+</body>
+</html>

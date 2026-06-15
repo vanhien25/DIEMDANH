@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quan ly Sinh vien - Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<div class="app-wrapper">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fas fa-link"></i></div>
+      <div class="brand-text">Diem Danh BC<span><br>Admin Panel</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Tong quan</div>
+      <a href="dashboard.html"><i class="fas fa-home"></i>Dashboard</a>
+      <div class="nav-section-title">Quan ly</div>
+      <a href="students.html" class="active"><i class="fas fa-user-graduate"></i>Sinh vien</a>
+      <a href="teachers.html"><i class="fas fa-chalkboard-teacher"></i>Giang vien</a>
+      <a href="classes.html"><i class="fas fa-school"></i>Lop hoc</a>
+      <a href="sessions.html"><i class="fas fa-calendar-alt"></i>Buoi hoc</a>
+      <a href="attendance.html"><i class="fas fa-clipboard-check"></i>Diem danh</a>
+      <div class="nav-section-title">Blockchain</div>
+      <a href="blockchain.html"><i class="fas fa-cubes"></i>Giao dich</a>
+      <div class="nav-section-title">He thong</div>
+      <a href="config.html"><i class="fas fa-cogs"></i>Cau hinh Khoa/Nganh</a>
+      <a href="reports.html"><i class="fas fa-file-alt"></i>Bao cao</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button onclick="logout()" class="btn btn-sm btn-outline-danger w-100" style="border-radius:8px;font-size:12px">
+        <i class="fas fa-sign-out-alt me-1"></i>Dang xuat
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-header">
+      <span class="page-title"><i class="fas fa-user-graduate me-2 text-primary"></i>Quan ly Sinh vien</span>
+      <button class="btn-primary-custom" onclick="openCreateModal()">
+        <i class="fas fa-plus"></i>Them sinh vien
+      </button>
+    </header>
+
+    <div class="page-content">
+      <div class="card-custom mb-4">
+        <div class="card-body-custom">
+          <div class="row g-3">
+            <div class="col-md-5">
+              <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" id="searchInput" class="form-control" placeholder="Tim kiem ma SV, ho ten, email..." oninput="debounceSearch()">
+              </div>
+            </div>
+            <div class="col-md-3">
+              <select class="form-select" id="classFilter" onchange="loadStudents()">
+                <option value="">Tat ca lop hoc</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <button class="btn btn-outline-secondary w-100" onclick="resetFilter()"><i class="fas fa-redo me-1"></i>Dat lai</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-custom">
+        <div class="card-header-custom">
+          <h5>Danh sach sinh vien <span class="badge bg-primary ms-2" id="totalCount">0</span></h5>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-success" onclick="exportExcel()"><i class="fas fa-file-excel me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table-custom">
+            <thead>
+              <tr><th>#</th><th>Ma SV</th><th>Ho va Ten</th><th>Ten TK / Mat khau</th><th>Nganh</th><th>Trang thai</th><th>Thao tac</th></tr>
+            </thead>
+            <tbody id="studentsTbl">
+              <tr><td colspan="7" class="text-center py-4"><div class="spinner"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-body-custom pt-0" id="paginationDiv"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE/EDIT MODAL -->
+<div class="modal-backdrop-custom d-none" id="studentModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h4 id="modalTitle">Them sinh vien</h4>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="studentForm" novalidate>
+        <input type="hidden" id="editId">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Ma sinh vien <span class="text-danger">*</span>
+              <small class="text-muted fw-normal">(8 ky tu)</small>
+            </label>
+            <input type="text" id="f-studentCode" class="form-control-custom" placeholder="VD: 20221001" maxlength="8" required>
+            <div class="invalid-feedback d-none" id="err-studentCode"></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Ho va ten <span class="text-danger">*</span></label>
+            <input type="text" id="f-fullName" class="form-control-custom" placeholder="Ho va ten day du" required>
+            <div class="invalid-feedback d-none" id="err-fullName"></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Email <span class="text-danger">*</span></label>
+            <input type="email" id="f-email" class="form-control-custom" placeholder="email@example.com" required>
+            <div class="invalid-feedback d-none" id="err-email"></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">So dien thoai
+              <small class="text-muted fw-normal">(10 chu so)</small>
+            </label>
+            <input type="tel" id="f-phone" class="form-control-custom" placeholder="0901234567" maxlength="10">
+            <div class="invalid-feedback d-none" id="err-phone"></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Ngay sinh</label>
+            <input type="date" id="f-dob" class="form-control-custom">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">Nganh hoc</label>
+            <select id="f-major" class="form-control-custom">
+              <option value="">-- Chon nganh hoc --</option>
+            </select>
+          </div>
+
+          <!-- Create fields -->
+          <div id="createOnlyFields">
+            <div class="col-12 mt-1">
+              <label class="form-label fw-medium">Ten dang nhap</label>
+              <input type="text" id="f-username" class="form-control-custom" placeholder="Tu dong: sv{maSV}">
+            </div>
+            <div class="col-12 mt-3">
+              <label class="form-label fw-medium">Mat khau</label>
+              <input type="text" id="f-password" class="form-control-custom" placeholder="Mac dinh: Student@123" value="Student@123">
+            </div>
+          </div>
+
+          <!-- Edit: optional password change -->
+          <div id="editOnlyFields" class="d-none">
+            <div class="col-12 mt-2 p-3 rounded" style="background:#f8faff;border:1px dashed #93c5fd">
+              <label class="form-label fw-medium text-primary"><i class="fas fa-key me-1"></i>Doi mat khau <small class="text-muted fw-normal">(bo trong neu khong doi)</small></label>
+              <input type="password" id="f-newPassword" class="form-control-custom" placeholder="Nhap mat khau moi">
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline-secondary" onclick="closeModal()">Huy</button>
+      <button class="btn-primary-custom" onclick="saveStudent()"><i class="fas fa-save me-1"></i>Luu</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script>
+  if (!requireAuth(['admin'])) throw new Error();
+
+  let currentPage = 1, searchTimer;
+
+  // ---- Validation helpers ----
+  function fieldErr(id, msg) {
+    const el = document.getElementById(id);
+    const err = document.getElementById('err-' + id.replace('f-', ''));
+    if (msg) {
+      el.classList.add('is-invalid');
+      if (err) { err.textContent = msg; err.classList.remove('d-none'); }
+    } else {
+      el.classList.remove('is-invalid');
+      if (err) err.classList.add('d-none');
+    }
+  }
+  function clearErrors() {
+    ['f-studentCode','f-fullName','f-email','f-phone'].forEach(id => fieldErr(id, ''));
+  }
+  function validateStudent(data, isCreate) {
+    clearErrors();
+    let ok = true;
+    if (isCreate && !/^.{8}$/.test(data.studentCode)) {
+      fieldErr('f-studentCode', 'Ma sinh vien phai co dung 8 ky tu'); ok = false;
+    }
+    if (!data.fullName) { fieldErr('f-fullName', 'Ho ten khong duoc de trong'); ok = false; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+      fieldErr('f-email', 'Dinh dang email khong hop le'); ok = false;
+    }
+    if (data.phone && !/^\d{10}$/.test(data.phone)) {
+      fieldErr('f-phone', 'So dien thoai phai co dung 10 chu so'); ok = false;
+    }
+    return ok;
+  }
+
+  // ---- Load majors dropdown ----
+  async function loadMajorsDropdown() {
+    try {
+      const res = await API.getConfig();
+      const sel = document.getElementById('f-major');
+      res.data.majors.forEach(m => {
+        sel.innerHTML += `<option value="${m}">${m}</option>`;
+      });
+    } catch {}
+  }
+
+  async function loadStudents(page = 1) {
+    currentPage = page;
+    const search  = document.getElementById('searchInput').value.trim();
+    const classId = document.getElementById('classFilter').value;
+    const tbody   = document.getElementById('studentsTbl');
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4"><div class="spinner"></div></td></tr>';
+
+    try {
+      const res = await API.getStudents({ search, classId, page, limit: 15 });
+      document.getElementById('totalCount').textContent = res.pagination?.total || res.data.length;
+
+      if (!res.data.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Khong co sinh vien nao</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = res.data.map((s, i) => `
+        <tr>
+          <td>${(page-1)*15 + i + 1}</td>
+          <td><strong>${s.StudentCode}</strong></td>
+          <td>
+            <div class="fw-semibold">${s.FullName}</div>
+            <small class="text-muted">${s.Email}</small>
+          </td>
+          <td>
+            <div style="font-size:13px"><i class="fas fa-user me-1 text-primary"></i><strong>${s.Username}</strong></div>
+            <small class="text-muted"><i class="fas fa-lock me-1"></i>
+              <button class="btn btn-sm btn-link p-0 text-muted" style="font-size:11px" onclick="openEditModal(${s.StudentID})">Doi mat khau</button>
+            </small>
+          </td>
+          <td>${s.Major || '-'}</td>
+          <td>${statusBadge(s.AccountStatus || 'active')}</td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-outline-primary" onclick="openEditModal(${s.StudentID})" title="Sua"><i class="fas fa-edit"></i></button>
+              <button class="btn btn-sm btn-outline-info" onclick="viewStats(${s.StudentID})" title="Thong ke"><i class="fas fa-chart-bar"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteStudent(${s.StudentID}, '${s.FullName.replace(/'/g, "\\'")}')" title="Xoa"><i class="fas fa-trash"></i></button>
+            </div>
+          </td>
+        </tr>`).join('');
+
+      document.getElementById('paginationDiv').innerHTML =
+        renderPagination(res.pagination?.total || res.data.length, page, 15, 'loadStudents');
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  async function loadClassFilter() {
+    try {
+      const res = await API.getClasses();
+      const sel = document.getElementById('classFilter');
+      res.data.forEach(c => {
+        sel.innerHTML += `<option value="${c.ClassID}">${c.ClassCode} - ${c.ClassName}</option>`;
+      });
+    } catch {}
+  }
+
+  function debounceSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadStudents(1), 400);
+  }
+  function resetFilter() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('classFilter').value = '';
+    loadStudents(1);
+  }
+
+  function openCreateModal() {
+    document.getElementById('modalTitle').textContent = 'Them sinh vien moi';
+    document.getElementById('editId').value = '';
+    document.getElementById('studentForm').reset();
+    document.getElementById('f-password').value = 'Student@123';
+    document.getElementById('createOnlyFields').style.display = '';
+    document.getElementById('editOnlyFields').classList.add('d-none');
+    document.getElementById('f-studentCode').disabled = false;
+    clearErrors();
+    document.getElementById('studentModal').classList.remove('d-none');
+  }
+
+  async function openEditModal(id) {
+    try {
+      const res = await API.getStudent(id);
+      const s   = res.data;
+      document.getElementById('modalTitle').textContent = 'Cap nhat sinh vien';
+      document.getElementById('editId').value          = id;
+      document.getElementById('f-studentCode').value  = s.StudentCode;
+      document.getElementById('f-studentCode').disabled = true;
+      document.getElementById('f-fullName').value     = s.FullName;
+      document.getElementById('f-email').value        = s.Email;
+      document.getElementById('f-phone').value        = s.Phone || '';
+      document.getElementById('f-dob').value          = s.DateOfBirth ? s.DateOfBirth.slice(0,10) : '';
+      document.getElementById('f-major').value        = s.Major || '';
+      document.getElementById('f-newPassword').value  = '';
+      document.getElementById('createOnlyFields').style.display = 'none';
+      document.getElementById('editOnlyFields').classList.remove('d-none');
+      clearErrors();
+      document.getElementById('studentModal').classList.remove('d-none');
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function closeModal() {
+    document.getElementById('studentModal').classList.add('d-none');
+  }
+
+  async function saveStudent() {
+    const id = document.getElementById('editId').value;
+    const isCreate = !id;
+    const data = {
+      studentCode: document.getElementById('f-studentCode').value.trim(),
+      fullName:    document.getElementById('f-fullName').value.trim(),
+      email:       document.getElementById('f-email').value.trim(),
+      phone:       document.getElementById('f-phone').value.trim(),
+      dateOfBirth: document.getElementById('f-dob').value,
+      major:       document.getElementById('f-major').value
+    };
+
+    if (!validateStudent(data, isCreate)) return;
+
+    try {
+      if (id) {
+        const newPwd = document.getElementById('f-newPassword').value.trim();
+        if (newPwd) data.password = newPwd;
+        await API.updateStudent(id, data);
+        showToast('Cap nhat sinh vien thanh cong!', 'success');
+      } else {
+        data.username = document.getElementById('f-username').value.trim() || undefined;
+        data.password = document.getElementById('f-password').value || 'Student@123';
+        await API.createStudent(data);
+        showToast('Them sinh vien thanh cong!', 'success');
+      }
+      closeModal();
+      loadStudents(currentPage);
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  async function deleteStudent(id, name) {
+    if (!await confirmDialog(`Xac nhan xoa sinh vien "${name}"?\nHanh dong nay khong the hoan tac.`)) return;
+    try {
+      await API.deleteStudent(id);
+      showToast('Da xoa sinh vien!', 'success');
+      loadStudents(currentPage);
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function viewStats(id) { window.location.href = `reports.html?studentId=${id}`; }
+
+  function exportExcel() {
+    const classId = document.getElementById('classFilter').value;
+    if (!classId) return showToast('Chon lop hoc truoc khi xuat Excel', 'warning');
+    window.open(API.exportExcel(classId), '_blank');
+  }
+
+  function logout() { Auth.clear(); window.location.href = '../login.html'; }
+
+  loadStudents();
+  loadClassFilter();
+  loadMajorsDropdown();
+</script>
+</body>
+</html>
